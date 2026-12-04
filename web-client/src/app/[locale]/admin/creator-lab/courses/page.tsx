@@ -30,7 +30,7 @@ const TiptapEditor = dynamic(() => import('@/components/TiptapEditor').then(m =>
 import { generateSlug } from "@/lib/utils";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { LessonQuizModal } from "./LessonQuizModal";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { CourseEditorDrawer } from "@/components/admin/CourseEditorDrawer";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
@@ -738,13 +738,17 @@ export default function AdminCoursesPage() {
         />
       )}
 
-      {/* Main Course Edit Modal */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0">
-          <DialogHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <DialogTitle>{editingCourse ? tStr.editCourse : tStr.newCourse}</DialogTitle>
-          </DialogHeader>
-
+      {/* Course editor drawer */}
+      <CourseEditorDrawer
+        open={isModalOpen}
+        title={editingCourse ? tStr.editCourse : tStr.newCourse}
+        onClose={() => setIsModalOpen(false)}
+        busy={formLoading || uploading}
+        footer={activeTab === "info" ? <>
+          <Button type="button" variant="outline" disabled={formLoading || uploading} onClick={() => setIsModalOpen(false)}>{tStr.btnCancel}</Button>
+          <Button type="submit" form="creator-course-form" disabled={formLoading || uploading} isLoading={formLoading}>{tStr.btnSave}</Button>
+        </> : <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>{language === "vi" ? "Đóng" : "Close"}</Button>}
+      >
           {/* Tabs (Only if editing, curriculum requires saved course) */}
           {editingCourse && (
             <div className="flex border-b border-slate-100 dark:border-slate-800 px-5">
@@ -775,7 +779,7 @@ export default function AdminCoursesPage() {
 
           {/* Modal Body */}
           {activeTab === "info" ? (
-            <form onSubmit={handleCourseSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
+            <form id="creator-course-form" onSubmit={handleCourseSubmit} className="min-h-0 p-6 space-y-5 overflow-y-auto flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label htmlFor="courseTitle" className="text-xs font-bold text-slate-600 dark:text-slate-300 block">{tStr.courseTitleLabel} <span className="text-red-500">*</span></label>
@@ -814,6 +818,7 @@ export default function AdminCoursesPage() {
                   {tStr.thumbnailLabel}
                 </label>
                 <MediaUpload 
+                  onUploadingChange={setUploading}
                   value={courseFormData.thumbnail}
                   onChange={(url) => setCourseFormData({ ...courseFormData, thumbnail: url })}
                   type="image"
@@ -851,17 +856,9 @@ export default function AdminCoursesPage() {
                 />
               </div>
 
-              <DialogFooter className="px-0">
-                <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
-                  {tStr.btnCancel}
-                </Button>
-                <Button type="submit" disabled={formLoading} isLoading={formLoading}>
-                  {tStr.btnSave}
-                </Button>
-              </DialogFooter>
             </form>
           ) : (
-              <div className="p-5 overflow-y-auto flex-1 max-h-[70vh]">
+              <div className="min-h-0 p-6 overflow-y-auto flex-1">
                 {editingCourse && (
                   <ManageLessons 
                     course={editingCourse} 
@@ -870,17 +867,20 @@ export default function AdminCoursesPage() {
                 )}
               </div>
             )}
-        </DialogContent>
-      </Dialog>
+      </CourseEditorDrawer>
 
-      {/* Lesson Sub-Modal Form */}
-      <Dialog open={isLessonModalOpen} onOpenChange={setIsLessonModalOpen}>
-        <DialogContent className="max-w-md overflow-hidden flex flex-col p-0">
-          <DialogHeader className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <DialogTitle>{editingLesson ? tStr.editLesson : tStr.addLesson}</DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleLessonSubmit} className="p-5 space-y-4">
+      {/* Lesson editor drawer */}
+      <CourseEditorDrawer
+        open={isLessonModalOpen}
+        title={editingLesson ? tStr.editLesson : tStr.addLesson}
+        onClose={() => setIsLessonModalOpen(false)}
+        nested
+        footer={<>
+          <Button type="button" variant="outline" onClick={() => setIsLessonModalOpen(false)}>{tStr.btnCancel}</Button>
+          <Button type="submit" form="creator-lesson-form">{tStr.btnSave}</Button>
+        </>}
+      >
+          <form id="creator-lesson-form" onSubmit={handleLessonSubmit} className="min-h-0 flex-1 overflow-y-auto p-6 space-y-5">
             <div className="space-y-1.5">
               <label htmlFor="lesTitle" className="text-xs font-bold text-slate-600 dark:text-slate-300 block">{tStr.lessonTitleLabel} <span className="text-red-500">*</span></label>
               <Input
@@ -931,17 +931,8 @@ export default function AdminCoursesPage() {
               />
             </div>
 
-            <DialogFooter className="px-0">
-              <Button type="button" variant="outline" onClick={() => setIsLessonModalOpen(false)}>
-                {tStr.btnCancel}
-              </Button>
-              <Button type="submit">
-                {tStr.btnSave}
-              </Button>
-            </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </CourseEditorDrawer>
 
       {/* Modals */}
       <ConfirmModal

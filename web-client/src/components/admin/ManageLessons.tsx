@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { CourseEditorDrawer } from "@/components/admin/CourseEditorDrawer";
 import dynamic from "next/dynamic";
 import { generateSlug } from "@/lib/utils";
 import { LessonQuizModal } from "../../app/[locale]/admin/creator-lab/courses/LessonQuizModal";
@@ -109,6 +109,7 @@ export function ManageLessons({ course, onRefreshCourses }: ManageLessonsProps) 
   });
 
   // Upload progress states
+  const [savingLesson, setSavingLesson] = useState(false);
   const [uploadingField, setUploadingField] = useState<"video" | "vtt" | "document" | null>(null);
 
   // Confirm Delete states
@@ -306,7 +307,8 @@ export function ManageLessons({ course, onRefreshCourses }: ManageLessonsProps) 
 
   const handleLessonSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lessonFormData.title.trim()) return;
+    if (!lessonFormData.title.trim() || savingLesson || uploadingField) return;
+    setSavingLesson(true);
 
     const isEdit = !!editingLesson;
     const url = isEdit ? `/lessons/${editingLesson.id}` : "/lessons";
@@ -352,6 +354,8 @@ export function ManageLessons({ course, onRefreshCourses }: ManageLessonsProps) 
     } catch (err) {
       console.error(err);
       toast.error("Lỗi kết nối");
+    } finally {
+      setSavingLesson(false);
     }
   };
 
@@ -538,14 +542,19 @@ export function ManageLessons({ course, onRefreshCourses }: ManageLessonsProps) 
         )}
       </div>
 
-      {/* Lesson Edit Modal */}
-      <Dialog open={isLessonModalOpen} onOpenChange={setIsLessonModalOpen}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col p-0">
-          <DialogHeader className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <DialogTitle>{editingLesson ? "Chỉnh sửa bài học" : "Thêm bài học mới"}</DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleLessonSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
+      {/* Lesson editor drawer */}
+      <CourseEditorDrawer
+        open={isLessonModalOpen}
+        title={editingLesson ? "Chỉnh sửa bài học" : "Thêm bài học mới"}
+        onClose={() => setIsLessonModalOpen(false)}
+        busy={savingLesson || uploadingField !== null}
+        nested
+        footer={<>
+          <Button type="button" variant="outline" disabled={savingLesson || uploadingField !== null} onClick={() => setIsLessonModalOpen(false)}>Hủy bỏ</Button>
+          <Button type="submit" form="course-lesson-form" disabled={savingLesson || uploadingField !== null} isLoading={savingLesson}>Lưu bài học</Button>
+        </>}
+      >
+          <form id="course-lesson-form" onSubmit={handleLessonSubmit} className="min-h-0 flex-1 overflow-y-auto p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Tên bài học <span className="text-red-500">*</span></label>
@@ -785,15 +794,8 @@ export function ManageLessons({ course, onRefreshCourses }: ManageLessonsProps) 
               />
             </div>
 
-            <DialogFooter className="px-0 pb-0">
-              <Button type="button" variant="outline" onClick={() => setIsLessonModalOpen(false)}>
-                Hủy bỏ
-              </Button>
-              <Button type="submit">Lưu bài học</Button>
-            </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+      </CourseEditorDrawer>
 
       {/* Confirm Modals */}
       <ConfirmModal
