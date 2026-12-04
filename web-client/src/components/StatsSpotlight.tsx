@@ -14,9 +14,9 @@ export interface Statistic {
 
 const labels = [
   ["Môn thể thao", "Sports"],
-  ["Câu lạc bộ trên toàn quốc", "Clubs nationwide"],
+  ["Câu lạc bộ trên toàn quốc", "Clubs nationwide", "30+"],
   ["Thành viên tích cực", "Active members"],
-  ["Học viên Creator Lab", "Creator Lab learners"],
+  ["Học viên Creator Lab", "Creator Lab learners", "32+"],
 ];
 
 const reel = Array.from({ length: 30 }, (_, index) => index % 10);
@@ -115,12 +115,12 @@ export default function StatsSpotlight({
           : "Vietnam ParaSports in numbers"}
       </h2>
       <dl className={styles.grid}>
-        {labels.map(([labelVi, labelEn], index) => (
+        {labels.map(([labelVi, labelEn, displayValue], index) => (
           <div key={labelVi} className={styles.stat}>
             <dt>{vi ? labelVi : labelEn}</dt>
             <dd>
               <RollingValue
-                value={statistics[index]?.value ?? "—"}
+                value={displayValue ?? statistics[index]?.value ?? "—"}
                 started={started}
               />
             </dd>
