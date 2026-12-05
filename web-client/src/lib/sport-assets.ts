@@ -14,10 +14,24 @@ export const SPORT_BACKGROUNDS: Record<string, string> = {
   rowing: "rowing.webp",
   "ban-sung": "ban_sung.jpg",
   "3-mon-phoi-hop": "ba_mon_phoi_hop.jpg",
+  recsports: "recsports.jpg",
+  "khieu-vu-khiem-thi": "khieu_vu_khiem_thi.png",
 };
 
 // Each sport has its own editorial caption, independent of its localized name.
 export const SPORT_STORIES: Record<string, [string, string, string, string]> = {
+  recsports: [
+    "Recsports",
+    "Khám phá môn Recsports cùng cộng đồng Vietnam ParaSports.",
+    "Recsports",
+    "Explore Recsports with the Vietnam ParaSports community.",
+  ],
+  "khieu-vu-khiem-thi": [
+    "Cảm nhận từng nhịp điệu",
+    "Khám phá khiêu vũ dành cho người khiếm thị, kết nối qua âm nhạc và chuyển động.",
+    "Feel every rhythm",
+    "Explore dance for people with visual impairments through music and movement.",
+  ],
   "dien-kinh": [
     "Bứt phá giới hạn",
     "Từ đường chạy đến sân ném, mỗi chuyển động là một bước tiến của tốc độ, sức bền và ý chí.",

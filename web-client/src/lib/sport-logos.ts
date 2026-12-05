@@ -16,4 +16,5 @@ export const SPORT_LOGOS: Readonly<Record<string, string>> = {
   rowing: "khieu_vu.png",
   "ban-sung": "ban_cung.png",
   "3-mon-phoi-hop": "boccia.png",
+  "khieu-vu-khiem-thi": "khieu_vu.png",
 };

@@ -16,6 +16,8 @@ const fallbackSports = [
   { nameVi: "Cờ vua", slug: "co-vua", icon: "♟️" },
   { nameVi: "Cờ tướng", slug: "co-tuong", icon: "🎲" },
   { nameVi: "Judo khiếm thị", slug: "judo-khiem-thi", icon: "🥋" },
+  { nameVi: "Recsports", slug: "recsports", icon: "🏅" },
+  { nameVi: "Khiêu vũ khiếm thị", slug: "khieu-vu-khiem-thi", icon: "💃" },
 ];
 
 interface SportItem {

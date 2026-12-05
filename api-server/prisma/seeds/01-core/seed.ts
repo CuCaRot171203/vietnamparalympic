@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { ADDITIONAL_SPORTS } from "../02-sports/additional-sports";
 import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -1363,6 +1364,13 @@ async function main() {
       icon: "🏊🏃🚴",
       desc: "3 môn phối hợp dành cho người khuyết tật",
     },
+    ...ADDITIONAL_SPORTS.map((sport) => ({
+      nameVi: sport.nameVi,
+      nameEn: sport.nameEn,
+      slug: sport.slug,
+      icon: sport.icon,
+      desc: sport.descVi,
+    })),
   ];
 
   const createdSports = [];
@@ -1383,6 +1391,7 @@ async function main() {
         descEn: `Para ${s.nameEn}`,
         detailDescVi: `Bao gồm các nội dung thi đấu chuyên nghiệp môn ${s.nameVi}.`,
         detailDescEn: `Professional competition contents for ${s.nameEn}.`,
+        ...ADDITIONAL_SPORTS.find((additional) => additional.slug === s.slug),
       },
     });
     createdSports.push(sport);

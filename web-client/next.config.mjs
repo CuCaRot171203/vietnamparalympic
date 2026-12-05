@@ -51,6 +51,11 @@ const nextConfig = {
 
     return [
       {
+        // Uploads bypass middleware so large multipart bodies reach Nest intact.
+        source: '/api/v1/media/upload',
+        destination: `${backendUrl}/api/v1/media/upload`,
+      },
+      {
         source: '/uploads/public/:path*',
         destination: `${backendUrl}/uploads/public/:path*`,
       },

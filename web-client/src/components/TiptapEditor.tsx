@@ -95,12 +95,8 @@ export function TiptapEditor({ value, onChange, placeholder }: TiptapEditorProps
   };
 
   const handleFileUpload = async (file: File, type: 'image' | 'video') => {
-    if (type === 'image' && file.size > 10 * 1024 * 1024) {
-      toast.error("Kích thước ảnh không được vượt quá 10MB");
-      return;
-    }
-    if (type === 'video' && file.size > 50 * 1024 * 1024) {
-      toast.error("Kích thước video không được vượt quá 50MB. Vui lòng sử dụng link YouTube/Vimeo nếu file lớn hơn.");
+    if (file.size > 100 * 1024 * 1024) {
+      toast.error("Kích thước tệp không được vượt quá 100MB");
       return;
     }
 
@@ -119,13 +115,13 @@ export function TiptapEditor({ value, onChange, placeholder }: TiptapEditorProps
 
       if (res.ok) {
         const data = await res.json();
-        if (type === 'image') {
+        if (type === 'image' && !/\.webm$/i.test(file.name) && file.type !== 'video/webm') {
           editor.chain().focus().setImage({ src: data.url }).run();
         } else {
           editor.chain().focus().setVideo({ src: data.url }).run();
         }
       } else {
-        const err = await res.json();
+        const err = res.data;
         toast.error(err.message || err.error || "Tải lên thất bại");
       }
     } catch (error) {
@@ -292,14 +288,14 @@ export function TiptapEditor({ value, onChange, placeholder }: TiptapEditorProps
           onClick={() => imageInputRef.current?.click()}
           disabled={isUploadingImage}
           className="p-1.5 rounded-lg transition text-slate-600 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-700 disabled:opacity-50"
-          title="Chèn ảnh (Max 10MB)"
+          title="Chèn ảnh / WebM (Max 100MB)"
         >
           {isUploadingImage ? <Loader2 size={16} className="animate-spin" /> : <ImageIcon size={16} />}
         </button>
         <input 
           type="file" 
           ref={imageInputRef} 
-          accept="image/*" 
+          accept="image/*,.webp,.webm,video/webm"
           className="hidden" 
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -314,7 +310,7 @@ export function TiptapEditor({ value, onChange, placeholder }: TiptapEditorProps
             disabled={isUploadingVideo}
             onClick={() => videoInputRef.current?.click()}
             className="p-1.5 rounded-lg transition text-slate-600 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-700 disabled:opacity-50"
-            title="Chèn Video (Max 50MB)"
+            title="Chèn Video (Max 100MB)"
           >
             {isUploadingVideo ? <Loader2 size={16} className="animate-spin" /> : <VideoIcon size={16} />}
           </button>

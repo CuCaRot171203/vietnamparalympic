@@ -55,6 +55,27 @@ function ClubImage({
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
+  if (!failed && /\.webm(?:[?#]|$)/i.test(src)) {
+    return (
+      <video
+        src={src}
+        aria-label={alt}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+        }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
   return (
     <Image
       src={failed ? "/CLUB/CLUB_02.jpg" : src}

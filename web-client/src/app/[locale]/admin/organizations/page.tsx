@@ -360,43 +360,6 @@ export default function AdminOrganizationsPage() {
     setIsModalOpen(true);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    const form = new FormData();
-    form.append("file", file);
-
-    try {
-      const res = await apiClient.request("/media/upload?isPublic=true", {
-        method: "POST",
-        body: form,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setFormData((prev) => ({ ...prev, imageUrl: data.url }));
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        const defaultMsg =
-          language === "vi"
-            ? "Tải ảnh lên thất bại."
-            : "Failed to upload image.";
-        const msg = errData.message || defaultMsg;
-        toast.error(typeof msg === "object" ? msg[0] : msg);
-      }
-    } catch (err) {
-      console.error("Upload error:", err);
-      toast.error(
-        language === "vi"
-          ? "Lỗi kết nối khi tải ảnh."
-          : "Connection error when uploading image.",
-      );
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.sports.length === 0) {
@@ -1040,6 +1003,9 @@ export default function AdminOrganizationsPage() {
                 value={formData.imageUrl}
                 onChange={(url) => setFormData({ ...formData, imageUrl: url })}
                 type="image"
+                allowWebm
+                maxSizeMB={100}
+                onUploadingChange={setUploading}
                 placeholder={
                   language === "vi"
                     ? "Tải lên hình ảnh câu lạc bộ"

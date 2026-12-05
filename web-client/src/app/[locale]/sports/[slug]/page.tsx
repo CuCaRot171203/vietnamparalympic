@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { ADDITIONAL_PUBLIC_SPORTS, withAdditionalSports } from "@/lib/additional-sports";
 import { sportIconSource, sportThumbnailSource } from "@/lib/sport-media";
 import SportRichContent from "@/components/sports/SportRichContent";
 import { SPORT_STORIES } from "@/lib/sport-assets";
@@ -87,9 +88,12 @@ async function read<T>(path: string, fresh = false): Promise<Read<T>> {
     return { data: null, status: 0 };
   }
 }
-const getSport = cache((slug: string) =>
-  read<Sport>(`/sports/slug/${encodeURIComponent(slug)}`, true),
-);
+const getSport = cache(async (slug: string): Promise<Read<Sport>> => {
+  const result = await read<Sport>(`/sports/slug/${encodeURIComponent(slug)}`, true);
+  if (result.data) return result;
+  const catalogSport = ADDITIONAL_PUBLIC_SPORTS.find((sport) => sport.slug === slug);
+  return catalogSport ? { data: catalogSport, status: 200 } : result;
+});
 const plain = (value = "") =>
   value
     .replace(/<[^>]+>/g, " ")
@@ -163,17 +167,19 @@ export default async function SportDetailPage({ params, searchParams }: Props) {
       `/posts/paginated?${new URLSearchParams({ search: sport.nameVi, page: String(page), limit: String(pageSize) })}`,
     ),
     read<Club[]>(`/organizations?sport=${encodeURIComponent(sport.nameVi)}`),
-    read<Page<Tournament> | Tournament[]>(
-      "/tournaments?" +
-        new URLSearchParams({
-          sportId: sport.id,
-          status: "UPCOMING",
-          startDate: now.toISOString(),
-          page: "1",
-          limit: "3",
-        }).toString(),
-      true,
-    ),
+    sport.id.startsWith("catalog:")
+      ? Promise.resolve<Read<Page<Tournament> | Tournament[]>>({ data: [], status: 200 })
+      : read<Page<Tournament> | Tournament[]>(
+          "/tournaments?" +
+            new URLSearchParams({
+              sportId: sport.id,
+              status: "UPCOMING",
+              startDate: now.toISOString(),
+              page: "1",
+              limit: "3",
+            }).toString(),
+          true,
+        ),
   ]);
   const posts = newsData.data?.data || [];
   const total = newsData.data?.meta.total ?? posts.length;
@@ -602,10 +608,10 @@ export default async function SportDetailPage({ params, searchParams }: Props) {
             </div>
           )}
         </section>
-        {!!allSports.data?.length && (
+        {!!withAdditionalSports(allSports.data ?? []).length && (
           <div className={styles.otherSports}>
             <NewsSportsRail
-              sports={allSports.data}
+              sports={withAdditionalSports(allSports.data ?? [])}
               locale={locale}
               activeSlug={slug}
             />

@@ -1,6 +1,7 @@
 "use client";
 
 import { apiClient } from "@/lib/api-client";
+import { MediaUpload } from "@/components/MediaUpload";
 import { getApiUrl } from "@/utils/api";
 
 import { useSession } from "next-auth/react";
@@ -263,52 +264,6 @@ export default function AdminPostsPage() {
         if (index === 0) setTags(data);
         else setAuthors(data);
       }
-    }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    const form = new FormData();
-    form.append("file", file);
-
-    try {
-      const res = await apiClient.request("/media/upload?isPublic=true", {
-        method: "POST",
-        body: form,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCurrentPost((prev: any) => ({ ...prev, thumbnail: data.url }));
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        const defaultMsg =
-          language === "vi"
-            ? "Tải ảnh lên thất bại."
-            : "Failed to upload image.";
-        const msg = errData.message || defaultMsg;
-        setAlertInfo({
-          isOpen: true,
-          title: "Lỗi tải ảnh",
-          message: typeof msg === "object" ? msg[0] : msg,
-          type: "danger",
-        });
-      }
-    } catch (err) {
-      console.error("Upload error:", err);
-      setAlertInfo({
-        isOpen: true,
-        title: "Lỗi kết nối",
-        message:
-          language === "vi"
-            ? "Lỗi kết nối khi tải ảnh."
-            : "Connection error when uploading image.",
-        type: "danger",
-      });
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -844,64 +799,21 @@ export default function AdminPostsPage() {
           <label className="block text-sm font-medium mb-1">
             {tStr.thumbnailLabel}
           </label>
-          <Input
-            type="text"
-            aria-label={
-              language === "vi" ? "Đường dẫn ảnh đại diện" : "Thumbnail URL"
-            }
-            placeholder="/uploads/public/..."
+          <MediaUpload
             value={currentPost.thumbnail || ""}
-            onChange={(event) =>
-              setCurrentPost((previous: any) => ({
-                ...previous,
-                thumbnail: event.target.value,
-              }))
+            onChange={(thumbnail) =>
+              setCurrentPost((previous: any) => ({ ...previous, thumbnail }))
             }
-            className="mb-3"
+            type="image"
+            allowWebm
+            maxSizeMB={100}
+            onUploadingChange={setUploading}
+            placeholder={
+              language === "vi"
+                ? "Tải lên hoặc dán đường dẫn ảnh / WebM"
+                : "Upload or paste an image / WebM URL"
+            }
           />
-          {currentPost.thumbnail ? (
-            <div className="relative w-full h-40 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 flex items-center justify-center group shadow-inner max-w-md">
-              <img
-                src={currentPost.thumbnail}
-                alt="Thumbnail preview"
-                className="max-h-full max-w-full object-contain"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setCurrentPost({ ...currentPost, thumbnail: "" })
-                }
-                className="absolute top-2 right-2 p-1.5 bg-rose-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition shadow-md hover:bg-rose-700 cursor-pointer border-none"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          ) : (
-            <label className="border-2 border-dashed border-slate-205 dark:border-slate-750 hover:border-[color:var(--hover-border-strong)] dark:hover:border-[color:var(--hover-border-strong)] rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition text-slate-500 dark:text-slate-400 max-w-md">
-              {uploading ? (
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
-              ) : (
-                <Upload className="w-8 h-8 text-slate-400 mb-2" />
-              )}
-              <span className="text-xs font-bold">
-                {language === "vi"
-                  ? "Tải lên ảnh đại diện"
-                  : "Upload thumbnail image"}
-              </span>
-              <span className="text-[10px] text-slate-400 mt-1">
-                {language === "vi"
-                  ? "Click để chọn file ảnh"
-                  : "Click to select image file"}
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="hidden"
-                disabled={uploading}
-              />
-            </label>
-          )}
         </div>
 
         <div>

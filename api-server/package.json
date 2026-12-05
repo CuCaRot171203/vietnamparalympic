@@ -22,6 +22,7 @@
     "postinstall": "prisma generate",
     "seed": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/01-core/seed.ts",
     "seed:events": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/02-sports/seed-events.ts",
+    "seed:sports-additional": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/02-sports/seed-additional-sports.ts",
     "seed:events-expanded": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/02-sports/seed-events-expanded.ts",
     "seed:marketplace": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/03-marketplace/seed-marketplace.ts",
     "seed:affiliate": "npx ts-node --project tsconfig.seed.json --transpile-only prisma/seeds/04-affiliate/seed-affiliate.ts",

@@ -15,6 +15,27 @@ export default function NewsImage({
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  if (!failed && src && /\.webm(?:[?#]|$)/i.test(src)) {
+    return (
+      <video
+        src={src}
+        className={className}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+        }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
   return (
     <Image
       src={

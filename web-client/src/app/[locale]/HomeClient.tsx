@@ -1,6 +1,7 @@
 "use client";
 
 import { apiClient } from "@/lib/api-client";
+import { withAdditionalSports } from "@/lib/additional-sports";
 
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/hooks/useTranslation";
@@ -40,7 +41,7 @@ export default function HomeClient({
     initialData?.statistics || [],
   );
   const [sportsShowcase, setSportsShowcase] = useState<any[]>(
-    initialData?.sportsShowcase || [],
+    withAdditionalSports(initialData?.sportsShowcase || []),
   );
 
   // Fetch for secondary widgets (one time)
@@ -66,7 +67,7 @@ export default function HomeClient({
     apiClient
       .request("/sports")
       .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setSportsShowcase(data))
+      .then((data) => setSportsShowcase(withAdditionalSports(Array.isArray(data) ? data : [])))
       .catch(console.error);
   }, [language]);
 

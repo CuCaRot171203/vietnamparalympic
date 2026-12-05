@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ChevronRight } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { withAdditionalSports } from "@/lib/additional-sports";
 import { homeBeVietnam, homeNeusharp } from "@/lib/home-fonts";
 import SportsDirectory, {
   type DirectorySport,
@@ -155,7 +156,7 @@ export default async function SportsPage({ params, searchParams }: Props) {
         }
         initialQuery={query.q?.slice(0, 1500) || ""}
         locale={locale}
-        sports={sports ?? []}
+        sports={withAdditionalSports(sports ?? [])}
         classifications={(classifications ?? []).map(
           ({
             id,

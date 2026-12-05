@@ -131,6 +131,8 @@ export function Header() {
     ["co-vua", "Cờ vua", "Chess"],
     ["co-tuong", "Cờ tướng", "Xiangqi"],
     ["judo-khiem-thi", "Judo khiếm thị", "Para judo"],
+    ["recsports", "Recsports", "Recsports"],
+    ["khieu-vu-khiem-thi", "Khiêu vũ khiếm thị", "Dance for people with visual impairments"],
   ];
   const active = (href: string) => {
     const route = pathname?.replace(/^\/(vi|en)(?=\/|$)/, "") || "/";

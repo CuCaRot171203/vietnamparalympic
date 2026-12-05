@@ -12,6 +12,8 @@ const sportPhotos: Record<string, string> = {
   "Bóng bàn": "/back_subjects/bong_ban.jpg",
   "Bơi lội": "/back_subjects/boi_loi.jpg",
   Boccia: "/back_subjects/boccia.jpg",
+  Recsports: "/back_subjects/recsports.jpg",
+  "Khiêu vũ khiếm thị": "/back_subjects/khieu_vu_khiem_thi.png",
 };
 export function clubCover(
   club: Pick<Organization, "imageUrl" | "details" | "sport">,

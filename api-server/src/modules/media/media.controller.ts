@@ -102,6 +102,7 @@ export class MediaController {
   })
   @UseInterceptors(
     FileInterceptor("file", {
+      limits: { fileSize: 100 * 1024 * 1024 },
       storage: diskStorage({
         destination: (req, file, cb) => {
           const isPublic = req.query.isPublic === "true" || req.body.isPublic === "true";
@@ -192,13 +193,13 @@ export class MediaController {
     const isSubtitle = [".vtt", ".srt"].includes(ext);
 
     if (isVideo) {
-      sizeLimit = 50 * 1024 * 1024; // 50MB
+      sizeLimit = 100 * 1024 * 1024; // 100MB
       typeLabel = "Video";
     } else if (isPdf) {
       sizeLimit = 100 * 1024 * 1024; // 100MB
       typeLabel = "Tài liệu PDF";
     } else if (isImage) {
-      sizeLimit = 10 * 1024 * 1024; // 10MB
+      sizeLimit = 100 * 1024 * 1024; // 100MB
       typeLabel = "Hình ảnh";
     } else if (isOffice) {
       sizeLimit = 20 * 1024 * 1024; // 20MB
