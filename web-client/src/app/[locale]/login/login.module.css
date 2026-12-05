@@ -42,6 +42,10 @@
   min-width: 0;
   margin-bottom: 20px;
 }
+.antdControl {
+  width: 100%;
+  min-width: 0;
+}
 .field > label,
 .labelRow label {
   display: block;
