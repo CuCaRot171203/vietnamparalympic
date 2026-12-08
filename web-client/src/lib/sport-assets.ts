@@ -1,4 +1,9 @@
 export const SPORT_BACKGROUNDS: Record<string, string> = {
+  taekwondo: "ParaTaekwondo.jpg",
+  "bong-da": "ParaFootball.jpg",
+  "bong-da-khiem-thi": "BlindFootball.jpg",
+  "para-bocce": "ParaBocce.jpeg",
+  "para-yoga": "ParaYoga.jpg",
   "dien-kinh": "dien_kinh.jpg",
   "boi-loi": "boi_loi.jpg",
   "cu-ta": "cu_ta.jpg",
@@ -20,6 +25,36 @@ export const SPORT_BACKGROUNDS: Record<string, string> = {
 
 // Each sport has its own editorial caption, independent of its localized name.
 export const SPORT_STORIES: Record<string, [string, string, string, string]> = {
+  taekwondo: [
+    "Bản lĩnh trên sàn đấu",
+    "Khám phá Taekwondo dành cho người khuyết tật, nơi kỹ thuật và sự tập trung tạo nên bản lĩnh trên sàn đấu.",
+    "Confidence on the mat",
+    "Explore Para Taekwondo, where technique and focus build confidence on the mat.",
+  ],
+  "bong-da": [
+    "Kết nối qua từng đường chuyền",
+    "Kết nối cùng đồng đội qua từng đường chuyền và khám phá bóng đá dành cho người khuyết tật.",
+    "Together through every pass",
+    "Connect with teammates through every pass and explore Para Football.",
+  ],
+  "bong-da-khiem-thi": [
+    "Lắng nghe nhịp bóng",
+    "Cảm nhận đường bóng qua âm thanh và sự phối hợp đồng đội trong bóng đá dành cho người khiếm thị.",
+    "Listen to the game",
+    "Follow the ball through sound and teamwork in Blind Football.",
+  ],
+  "para-bocce": [
+    "Tập trung trong từng đường bóng",
+    "Khám phá Para Bocce qua những đường bóng kết hợp sự tập trung, chiến thuật và độ chính xác.",
+    "Focus in every roll",
+    "Discover Para Bocce through a game of focus, strategy and precision.",
+  ],
+  "para-yoga": [
+    "Tìm nhịp chuyển động của riêng mình",
+    "Khám phá Para Yoga với hơi thở và chuyển động phù hợp với khả năng của mỗi người.",
+    "Find your own rhythm",
+    "Explore Para Yoga through breathing and movement adapted to each person's abilities.",
+  ],
   recsports: [
     "Recsports",
     "Khám phá môn Recsports cùng cộng đồng Vietnam ParaSports.",

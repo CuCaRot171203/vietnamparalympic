@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Search, X } from "lucide-react";
 import NewsImage from "./NewsImage";
 import { getApiUrl } from "@/utils/api";
+import { readOldestNews } from "@/lib/news-order";
 import { homeNeusharp, homeBeVietnam } from "@/lib/home-fonts";
 import styles from "./news-feed.module.css";
 
@@ -31,27 +32,27 @@ async function getPage(
   page: number,
   category: string,
   search: string,
-  signal: AbortSignal,
+  signal: AbortSignal
 ): Promise<PageResult> {
-  // Refresh the full visible prefix to preserve server ordering after edits.
+  // Refresh the visible prefix in the same chronological order as the server.
   const params = new URLSearchParams({
     page: "1",
     limit: String(page * 6),
-    sort: "updatedAt",
   });
   if (category) params.set("categorySlug", category);
   if (search) params.set("search", search);
-  const response = await fetch(getApiUrl(`/posts/paginated?${params}`), {
-    signal,
+  return readOldestNews<FeedPost>(params, async (pageParams) => {
+    const response = await fetch(getApiUrl(`/posts/paginated?${pageParams}`), {
+      signal,
+    });
+    if (!response.ok) throw new Error("Unable to load news");
+    const body = await response.json();
+    if (!Array.isArray(body.data) || !body.meta) throw new Error("Invalid news response");
+    return {
+      data: body.data.filter((post: FeedPost) => post.slug),
+      meta: body.meta,
+    };
   });
-  if (!response.ok) throw new Error("Unable to load news");
-  const body = await response.json();
-  if (!Array.isArray(body.data) || !body.meta)
-    throw new Error("Invalid news response");
-  return {
-    data: body.data.filter((post: FeedPost) => post.slug),
-    meta: body.meta,
-  };
 }
 
 export default function NewsFeed({
@@ -89,8 +90,7 @@ export default function NewsFeed({
     { value: "the-thao", name: vi ? "Thể thao" : "Sports" },
     { value: "su-kien", name: vi ? "Sự kiện" : "Events" },
   ];
-  const format = (value: number) =>
-    value.toLocaleString(vi ? "vi-VN" : "en-GB");
+  const format = (value: number) => value.toLocaleString(vi ? "vi-VN" : "en-GB");
   useEffect(() => {
     const timer = setTimeout(() => setSearch(input.trim()), 350);
     return () => clearTimeout(timer);
@@ -102,11 +102,7 @@ export default function NewsFeed({
     setLoadingMore(false);
     setMoreError(false);
     setPage(1);
-    if (
-      category === initialCategory &&
-      search === initialSearch &&
-      retry === 0
-    ) {
+    if (category === initialCategory && search === initialSearch && retry === 0) {
       setPosts(initialPosts);
       setTotal(initialTotal);
       setError(initialError);
@@ -120,9 +116,7 @@ export default function NewsFeed({
           if (version.current === current) {
             setPosts(result.data);
             setTotal(result.meta.total);
-            setHasMore(
-              result.data.length > 0 && result.data.length < result.meta.total,
-            );
+            setHasMore(result.data.length > 0 && result.data.length < result.meta.total);
           }
         })
         .catch(() => {
@@ -161,10 +155,7 @@ export default function NewsFeed({
     if (category) params.set("category", category);
     else params.delete("category");
     const url = `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`;
-    if (
-      url !==
-      `${window.location.pathname}${window.location.search}${window.location.hash}`
-    )
+    if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`)
       window.history.replaceState(null, "", url);
   }, [category, search]);
   const loadMore = async () => {
@@ -175,22 +166,14 @@ export default function NewsFeed({
     setLoadingMore(true);
     setMoreError(false);
     try {
-      const result = await getPage(
-        page + 1,
-        category,
-        search,
-        controller.signal,
-      );
+      const result = await getPage(page + 1, category, search, controller.signal);
       if (version.current !== current || controller.signal.aborted) return;
-      setPosts([
-        ...new Map(result.data.map((post) => [post.id, post])).values(),
-      ]);
+      setPosts([...new Map(result.data.map((post) => [post.id, post])).values()]);
       setTotal(result.meta.total);
       setPage(page + 1);
       setHasMore(result.data.length > 0 && (page + 1) * 6 < result.meta.total);
     } catch {
-      if (version.current === current && !controller.signal.aborted)
-        setMoreError(true);
+      if (version.current === current && !controller.signal.aborted) setMoreError(true);
     } finally {
       if (version.current === current) setLoadingMore(false);
     }
@@ -253,10 +236,7 @@ export default function NewsFeed({
               setSearch(input.trim());
             }}
           >
-            <button
-              type="submit"
-              aria-label={vi ? "Tìm kiếm bài viết" : "Search articles"}
-            >
+            <button type="submit" aria-label={vi ? "Tìm kiếm bài viết" : "Search articles"}>
               <Search size={18} strokeWidth={1.7} />
             </button>
             <input
@@ -298,25 +278,14 @@ export default function NewsFeed({
             </>
           ) : error ? (
             <div className={styles.empty} role="status">
-              <p>
-                {vi
-                  ? "Chưa thể tải danh sách bài viết."
-                  : "Unable to load articles."}
-              </p>
-              <button
-                type="button"
-                onClick={() => setRetry((value) => value + 1)}
-              >
+              <p>{vi ? "Chưa thể tải danh sách bài viết." : "Unable to load articles."}</p>
+              <button type="button" onClick={() => setRetry((value) => value + 1)}>
                 {vi ? "Thử lại" : "Try again"}
               </button>
             </div>
           ) : !posts.length ? (
             <div className={styles.empty} role="status">
-              <p>
-                {vi
-                  ? "Chưa tìm thấy bài viết phù hợp."
-                  : "No matching articles found."}
-              </p>
+              <p>{vi ? "Chưa tìm thấy bài viết phù hợp." : "No matching articles found."}</p>
               <button type="button" onClick={clear}>
                 {vi ? "Xem tất cả bài viết" : "View all articles"}
               </button>
@@ -328,11 +297,7 @@ export default function NewsFeed({
                 const href = `/${locale}/news/${post.slug}`;
                 return (
                   <article className={styles.card} key={post.id}>
-                    <Link
-                      className={styles.image}
-                      href={href}
-                      aria-label={post.title}
-                    >
+                    <Link className={styles.image} href={href} aria-label={post.title}>
                       <NewsImage
                         src={post.thumbnail}
                         className={styles.photo}
@@ -380,8 +345,8 @@ export default function NewsFeed({
         {!loading && !error && posts.length > 0 && (
           <>
             <p className={styles.count} role="status" aria-live="polite">
-              {vi ? "Đang hiển thị" : "Showing"} {format(posts.length)} /{" "}
-              {format(total)} {vi ? "bài viết" : "articles"}
+              {vi ? "Đang hiển thị" : "Showing"} {format(posts.length)} / {format(total)}{" "}
+              {vi ? "bài viết" : "articles"}
             </p>
             {moreError && (
               <p className={styles.moreError} role="alert">

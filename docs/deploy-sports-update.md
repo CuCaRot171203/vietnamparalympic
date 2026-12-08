@@ -1,5 +1,21 @@
 # Cập nhật trang bộ môn và thumbnail, giữ dữ liệu cũ
 
+## Bổ sung 5 môn ngày 08/12/2026
+
+Thêm **Taekwondo**, **Bóng đá**, **Bóng đá khiếm thị**, **Para Bocce** và **Para Yoga** với ảnh tương ứng trong `web-client/public/back_subjects`. FE đã có danh mục bổ sung để các môn hiển thị trên trang chủ, danh sách và trang chi tiết trước khi backend được cập nhật. Bản ghi API cùng slug luôn được ưu tiên, không tạo thẻ trùng.
+
+Migration mới: `api-server/prisma/migrations/20261208000000_add_five_public_sports/migration.sql`. Chỉ thêm môn chưa có, không ghi đè nội dung đã biên tập. Sau khi sao lưu và build theo quy trình dưới đây, chạy `npx prisma migrate deploy` trong container API nếu database đang được quản lý bằng Prisma migrations. Với database chưa có lịch sử migrations, áp dụng riêng SQL bổ sung sau khi đã có cột `Sport.thumbnail`:
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d vn_paralympic_sport < api-server/prisma/migrations/20261208000000_add_five_public_sports/migration.sql
+```
+
+Seed bổ sung `npm run seed:sports-additional -w api-server` cũng đã chứa 5 môn, dùng khi thiết lập dữ liệu môi trường phù hợp; không cần chạy seed toàn bộ. Những lệnh cập nhật database này chưa được chạy tự động trong lần sửa FE.
+
+Kiểm tra 5 slug: `taekwondo`, `bong-da`, `bong-da-khiem-thi`, `para-bocce`, `para-yoga`. Trang `/vi/sports` có phân trang bằng nút **Xem thêm**; cũng có thể tìm theo tên môn.
+
+## Cập nhật trước đó: Recsports và Khiêu vũ khiếm thị
+
 Thay đổi database: thêm cột `Sport.thumbnail` (nullable) và thêm hai môn **Recsports**, **Khiêu vũ khiếm thị** nếu chưa có. Migration không xóa bản ghi hoặc sửa icon/nội dung cũ. Không chạy seed toàn bộ, reset, `db push --force-reset`, hay `docker compose down -v`.
 
 Hai ảnh `web-client/public/back_subjects/recsports.jpg` và `web-client/public/back_subjects/khieu_vu_khiem_thi.png` cần được commit cùng code. Dockerfile web đã đóng gói toàn bộ thư mục `public`.

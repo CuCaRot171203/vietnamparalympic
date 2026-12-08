@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { readOldestNews } from "@/lib/news-order";
 import NewsHero from "@/components/news/NewsHero";
 import NewsFeed from "@/components/news/NewsFeed";
 import type { FeedPost } from "@/components/news/NewsFeed";
@@ -10,15 +11,17 @@ interface PageProps {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
-async function readPublic(path: string): Promise<PostsPage | null> {
+async function readPublic(params: URLSearchParams): Promise<PostsPage | null> {
   try {
-    const response = await apiClient.request(path, {
-      next: { revalidate: 60 },
+    return await readOldestNews<Post>(params, async (pageParams) => {
+      const response = await apiClient.request(`/posts/paginated?${pageParams}`, {
+        next: { revalidate: 60 },
+      });
+      if (!response.ok) throw new Error("Unable to load news");
+      return (await response.json()) as PostsPage;
     });
-    if (!response.ok) return null;
-    return (await response.json()) as PostsPage;
   } catch (error) {
-    console.error(`Could not load news resource ${path}`, error);
+    console.error("Could not load news", error);
     return null;
   }
 }
@@ -37,8 +40,7 @@ export async function generateMetadata({ params }: Pick<PageProps, "params">) {
 }
 export default async function NewsPage({ params, searchParams }: PageProps) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
-  const scalar = (value: string | string[] | undefined) =>
-    typeof value === "string" ? value : "";
+  const scalar = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
   const search = scalar(query.q || query.search)
     .trim()
     .slice(0, 200);
@@ -46,21 +48,15 @@ export default async function NewsPage({ params, searchParams }: PageProps) {
   const requestParams = new URLSearchParams({
     page: "1",
     limit: "6",
-    sort: "updatedAt",
   });
   if (search) requestParams.set("search", search);
   if (category) requestParams.set("categorySlug", category);
   const [result, heroResult] = await Promise.all([
-    readPublic(`/posts/paginated?${requestParams}`),
-    search || category
-      ? readPublic("/posts/paginated?limit=3&sort=updatedAt")
-      : Promise.resolve(null),
+    readPublic(requestParams),
+    search || category ? readPublic(new URLSearchParams({ limit: "3" })) : Promise.resolve(null),
   ]);
   const posts = Array.isArray(result?.data) ? result.data : [];
-  const heroPosts = (search || category ? heroResult?.data || [] : posts).slice(
-    0,
-    3,
-  );
+  const heroPosts = (search || category ? heroResult?.data || [] : posts).slice(0, 3);
   // Send only the fields used by the client components, keeping article bodies on the server.
   const cardPost = ({ content: _content, ...post }: Post): FeedPost => ({
     id: post.id,
@@ -85,8 +81,8 @@ export default async function NewsPage({ params, searchParams }: PageProps) {
                   post.content
                     .replace(/<[^>]*>/g, " ")
                     .trim()
-                    .split(/\s+/).length / 200,
-                ),
+                    .split(/\s+/).length / 200
+                )
               )
             : undefined,
         }))}
