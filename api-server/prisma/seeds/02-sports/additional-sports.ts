@@ -1,5 +1,18 @@
 export const ADDITIONAL_SPORTS = [
   {
+    slug: "para-aikido",
+    nameVi: "Aikido người khuyết tật",
+    nameEn: "Para Aikido",
+    icon: "",
+    thumbnail: "/back_subjects/ParaAikido.jpg",
+    descVi:
+      "Khám phá Aikido dành cho người khuyết tật với các bài tập phù hợp, kết nối sự tập trung, thăng bằng và chuyển động.",
+    descEn:
+      "Explore Aikido for people with disabilities through adapted practice, focus, balance and movement.",
+    detailDescVi: "",
+    detailDescEn: "",
+  },
+  {
     slug: "taekwondo",
     nameVi: "Taekwondo",
     nameEn: "Para Taekwondo",

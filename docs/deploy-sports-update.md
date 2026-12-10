@@ -1,5 +1,21 @@
 # Cập nhật trang bộ môn và thumbnail, giữ dữ liệu cũ
 
+## Bổ sung Aikido người khuyết tật ngày 10/12/2026
+
+Bộ môn **Aikido người khuyết tật** (`para-aikido`) dùng ảnh `web-client/public/back_subjects/ParaAikido.jpg`. Danh mục FE bổ sung môn này trên trang chủ, bộ lọc CLB, đăng ký CLB, danh sách và trang chi tiết bộ môn ngay cả khi API chưa được cập nhật. Bản ghi API cùng slug được ưu tiên để tránh trùng lặp. Ảnh cũng được dùng làm ảnh dự phòng cho CLB thuộc môn này khi chưa có ảnh riêng; danh sách CLB vẫn lấy dữ liệu thực từ API.
+
+Chạy frontend trực tiếp trên máy, không cần Docker, từ thư mục gốc:
+
+```powershell
+npm run dev:web
+```
+
+Mở `http://localhost:3000/vi` và `http://localhost:3000/vi/clubs`. API vẫn cần hoạt động theo cấu hình môi trường hiện có để tải các dữ liệu khác. Lệnh Docker cũ được giữ ở `npm run dev:web:docker` cho môi trường có Docker.
+
+Trang CLB mặc định sắp xếp **Cũ đến mới** theo ngày tạo bản ghi (`createdAt`), kể cả sau khi xóa bộ lọc. Có thêm lựa chọn **Xa đến gần** theo vị trí người dùng; CLB thiếu tọa độ xếp cuối. Các lựa chọn Mới nhất, Tên A–Z và Gần bạn nhất vẫn có trong danh sách sắp xếp.
+
+Migration bổ sung: `api-server/prisma/migrations/20261210000000_add_para_aikido/migration.sql`. Với database đã quản lý bằng Prisma migrations, sau khi cấu hình kết nối và sao lưu, chạy `npx prisma migrate deploy` trong thư mục `api-server`. Seed bổ sung cũng đã có Aikido. Migration chỉ thêm bản ghi chưa có, không ghi đè nội dung cũ. Việc sửa FE không tự chạy migration hay seed lên database.
+
 ## Bổ sung 5 môn ngày 08/12/2026
 
 Thêm **Taekwondo**, **Bóng đá**, **Bóng đá khiếm thị**, **Para Bocce** và **Para Yoga** với ảnh tương ứng trong `web-client/public/back_subjects`. FE đã có danh mục bổ sung để các môn hiển thị trên trang chủ, danh sách và trang chi tiết trước khi backend được cập nhật. Bản ghi API cùng slug luôn được ưu tiên, không tạo thẻ trùng.

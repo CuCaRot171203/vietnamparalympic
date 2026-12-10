@@ -2,6 +2,18 @@
 // Records returned by the API always take precedence, including their real IDs.
 export const ADDITIONAL_PUBLIC_SPORTS = [
   {
+    id: "catalog:para-aikido",
+    slug: "para-aikido",
+    nameVi: "Aikido người khuyết tật",
+    nameEn: "Para Aikido",
+    icon: "",
+    thumbnail: "/back_subjects/ParaAikido.jpg",
+    descVi:
+      "Khám phá Aikido dành cho người khuyết tật với các bài tập phù hợp, kết nối sự tập trung, thăng bằng và chuyển động.",
+    descEn:
+      "Explore Aikido for people with disabilities through adapted practice, focus, balance and movement.",
+  },
+  {
     id: "catalog:taekwondo",
     slug: "taekwondo",
     nameVi: "Taekwondo",

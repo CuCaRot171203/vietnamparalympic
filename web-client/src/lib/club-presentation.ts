@@ -5,6 +5,7 @@ import {
 } from "./organizations";
 
 const sportPhotos: Record<string, string> = {
+  "Aikido người khuyết tật": "/back_subjects/ParaAikido.jpg",
   "Cử tạ": "/back_subjects/cu_ta.jpg",
   "Điền kinh": "/back_subjects/dien_kinh.jpg",
   "Bắn cung": "/wp169/wp1.jpg",

@@ -2,7 +2,8 @@
   "name": "vietnam-paralympic-sport",
   "private": true,
   "scripts": {
-    "dev:web": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d web",
+    "dev:web": "npm run dev -w web-client",
+    "dev:web:docker": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d web",
     "dev:web:build": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --no-deps --build web",
     "dev:web:logs": "docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f web",
     "prod:web": "docker compose up -d --no-deps web"

@@ -14,7 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { getApiUrl } from "@/utils/api";
-import { clubSlug, safeMediaUrl, splitClubSports } from "@/lib/organizations";
+import { clubSlug, splitClubSports } from "@/lib/organizations";
+import { clubCover } from "@/lib/club-presentation";
 import type { Organization } from "@/lib/organizations";
 import { homeNeusharp, homeBeVietnam } from "@/lib/home-fonts";
 import styles from "./home-clubs.module.css";
@@ -24,10 +25,7 @@ const fallbackImage = "/CLUB/CLUB_02.jpg";
 
 function ClubImage({ club }: { club: Organization }) {
   const [failed, setFailed] = useState(false);
-  const source =
-    safeMediaUrl(club.imageUrl) ||
-    safeMediaUrl(club.details?.coverImage) ||
-    fallbackImage;
+  const source = clubCover(club);
   useEffect(() => setFailed(false), [source]);
   return (
     <Image

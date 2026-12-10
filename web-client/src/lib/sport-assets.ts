@@ -1,4 +1,5 @@
 export const SPORT_BACKGROUNDS: Record<string, string> = {
+  "para-aikido": "ParaAikido.jpg",
   taekwondo: "ParaTaekwondo.jpg",
   "bong-da": "ParaFootball.jpg",
   "bong-da-khiem-thi": "BlindFootball.jpg",
@@ -25,6 +26,12 @@ export const SPORT_BACKGROUNDS: Record<string, string> = {
 
 // Each sport has its own editorial caption, independent of its localized name.
 export const SPORT_STORIES: Record<string, [string, string, string, string]> = {
+  "para-aikido": [
+    "Hài hòa trong từng chuyển động",
+    "Khám phá Aikido dành cho người khuyết tật với các bài tập phù hợp, kết nối sự tập trung, thăng bằng và chuyển động.",
+    "Harmony in every movement",
+    "Explore Aikido for people with disabilities through adapted practice, focus, balance and movement.",
+  ],
   taekwondo: [
     "Bản lĩnh trên sàn đấu",
     "Khám phá Taekwondo dành cho người khuyết tật, nơi kỹ thuật và sự tập trung tạo nên bản lĩnh trên sàn đấu.",

@@ -6,6 +6,7 @@ import {
   splitClubSports,
 } from "@/lib/organizations";
 import { apiClient } from "@/lib/api-client";
+import { withAdditionalSports } from "@/lib/additional-sports";
 import { getApiUrl } from "@/utils/api";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -42,6 +43,7 @@ interface Club {
   details?: import("@/lib/organizations").Organization["details"];
   lat?: number | null;
   lng?: number | null;
+  createdAt?: string;
 }
 
 const translations: Record<string, Record<string, string>> = {
@@ -155,7 +157,7 @@ export default function ClubsPage() {
   const [clubs, setClubs] = useState<Club[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
-  const [sort, setSort] = useState<ClubSort>("latest");
+  const [sort, setSort] = useState<ClubSort>("oldest");
 
   // Filters
   const [selectedRegion, setSelectedRegion] = useState("");
@@ -189,21 +191,29 @@ export default function ClubsPage() {
   const [submitError, setSubmitError] = useState("");
   const [sportError, setSportError] = useState(false);
 
-  const [sports, setSports] = useState<{ label: string; value: string }[]>([]);
+  const mapSportOptions = (items: { nameVi: string; nameEn?: string }[]) =>
+    items.map((sp) => ({
+      label: (language === "vi" ? sp.nameVi : sp.nameEn) || sp.nameVi,
+      value: sp.nameVi,
+    }));
+  const [sports, setSports] = useState<{ label: string; value: string }[]>(
+    () => mapSportOptions(withAdditionalSports([])),
+  );
 
   const fetchSports = async () => {
     try {
       const res = await apiClient.request("/sports");
       if (res.ok) {
         const data = await res.json();
-        const mapped = (Array.isArray(data) ? data : []).map((sp: any) => ({
-          label: language === "vi" ? sp.nameVi : sp.nameEn,
-          value: sp.nameVi,
-        }));
-        setSports(mapped);
+        setSports(
+          mapSportOptions(withAdditionalSports(Array.isArray(data) ? data : [])),
+        );
+      } else {
+        setSports(mapSportOptions(withAdditionalSports([])));
       }
     } catch (err) {
       console.error("Failed to fetch sports:", err);
+      setSports(mapSportOptions(withAdditionalSports([])));
     }
   };
 
@@ -350,18 +360,22 @@ export default function ClubsPage() {
     setSearchInput("");
     setSearchTerm("");
     setNearPosition(null);
-    setSort("latest");
+    setSort("oldest");
     setLocationMessage("");
   };
-  const findNearby = () => {
-    if (nearPosition && sort === "nearby") {
-      setSort("latest");
+  const findNearby = (distanceSort: "nearby" | "farthest" = "nearby") => {
+    const distanceMessage = language === "vi"
+      ? `CLB có tọa độ được sắp xếp ${distanceSort === "farthest" ? "từ xa đến gần" : "từ gần đến xa"}; CLB chưa cập nhật tọa độ hiển thị phía sau.`
+      : `Clubs with coordinates are sorted ${distanceSort === "farthest" ? "farthest first" : "nearest first"}; those without coordinates appear afterwards.`;
+    if (nearPosition && sort === distanceSort) {
+      setSort("oldest");
       setNearPosition(null);
       setLocationMessage("");
       return;
     }
     if (nearPosition) {
-      setSort("nearby");
+      setSort(distanceSort);
+      setLocationMessage(distanceMessage);
       return;
     }
     if (!navigator.geolocation) {
@@ -378,16 +392,12 @@ export default function ClubsPage() {
       (position) => {
         if (request !== locationRequest.current) return;
         setLocating(false);
-        setSort("nearby");
+        setSort(distanceSort);
         setNearPosition({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
-        setLocationMessage(
-          language === "vi"
-            ? "CLB có tọa độ được sắp xếp từ gần đến xa; CLB chưa cập nhật tọa độ hiển thị phía sau."
-            : "Clubs with coordinates are sorted by distance; those without coordinates appear afterwards.",
-        );
+        setLocationMessage(distanceMessage);
       },
       () => {
         if (request !== locationRequest.current) return;
@@ -402,11 +412,19 @@ export default function ClubsPage() {
     );
   };
   const displayedClubs = useMemo(() => {
+    if (sort === "oldest")
+      return [...clubs].sort((a, b) => {
+        const aDate = Date.parse(a.createdAt || "");
+        const bDate = Date.parse(b.createdAt || "");
+        if (!Number.isFinite(aDate)) return Number.isFinite(bDate) ? 1 : 0;
+        if (!Number.isFinite(bDate)) return -1;
+        return aDate - bDate;
+      });
     if (sort === "name")
       return [...clubs].sort((a, b) =>
         a.name.localeCompare(b.name, language === "vi" ? "vi" : "en"),
       );
-    if (!nearPosition || sort !== "nearby") return clubs;
+    if (!nearPosition || (sort !== "nearby" && sort !== "farthest")) return clubs;
     const radians = (value: number) => (value * Math.PI) / 180;
     const distance = (club: Club) => {
       if (
@@ -425,7 +443,13 @@ export default function ClubsPage() {
           Math.sin(deltaLng / 2) ** 2;
       return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
     };
-    return [...clubs].sort((a, b) => distance(a) - distance(b));
+    return [...clubs].sort((a, b) => {
+      const aDistance = distance(a);
+      const bDistance = distance(b);
+      if (!Number.isFinite(aDistance)) return Number.isFinite(bDistance) ? 1 : 0;
+      if (!Number.isFinite(bDistance)) return -1;
+      return sort === "farthest" ? bDistance - aDistance : aDistance - bDistance;
+    });
   }, [clubs, nearPosition, sort, language]);
 
   const sportOptions = useMemo(
@@ -465,7 +489,7 @@ export default function ClubsPage() {
           });
         }}
         onReset={resetFilters}
-        onNearby={findNearby}
+        onNearby={() => findNearby()}
         onRegister={() => {
           setIsModalOpen(true);
           setSubmitStatus("idle");
@@ -481,8 +505,8 @@ export default function ClubsPage() {
         sort={sort}
         locating={locating}
         onSort={(value) => {
-          if (value === "nearby") {
-            if (sort !== "nearby") findNearby();
+          if (value === "nearby" || value === "farthest") {
+            if (sort !== value) findNearby(value);
           } else {
             setSort(value);
             setLocationMessage("");

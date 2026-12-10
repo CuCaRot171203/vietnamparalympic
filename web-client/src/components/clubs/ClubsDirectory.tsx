@@ -31,7 +31,7 @@ type Club = Pick<
   | "imageUrl"
   | "details"
 >;
-export type ClubSort = "latest" | "name" | "nearby";
+export type ClubSort = "oldest" | "latest" | "name" | "nearby" | "farthest";
 function ClubPhoto({ club, vi }: { club: Club; vi: boolean }) {
   const [failed, setFailed] = useState(false);
   const source = clubCover(club);
@@ -177,11 +177,16 @@ export default function ClubsDirectory({
                 variant="borderless"
                 disabled={locating}
                 options={[
+                  { label: vi ? "Cũ đến mới" : "Oldest first", value: "oldest" },
                   { label: vi ? "Mới nhất" : "Newest", value: "latest" },
                   { label: vi ? "Tên A–Z" : "Name A–Z", value: "name" },
                   {
                     label: vi ? "Gần bạn nhất" : "Nearest to you",
                     value: "nearby",
+                  },
+                  {
+                    label: vi ? "Xa đến gần" : "Farthest first",
+                    value: "farthest",
                   },
                 ]}
               />
