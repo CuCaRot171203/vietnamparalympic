@@ -8,7 +8,9 @@ Khối analytics nằm sau hàng biểu đồ **Sự phát triển của nền t
 
 Một bảng riêng `WebsiteAnalyticsDemo`, bản ghi `website`, lưu bộ dữ liệu theo ngày, nguồn truy cập, thiết bị, người dùng và nhóm trang. Không dùng localStorage và không ghi vào bảng người dùng, bài viết hay câu lạc bộ. Phiên bản bản ghi được kiểm tra khi lưu để tránh ghi đè thay đổi của người quản trị khác.
 
-Mở icon cài đặt ở góc trên phải bảng **Dữ liệu theo ngày**. Drawer có ba tab, hỗ trợ thêm/xóa ngày, kiểm tra dữ liệu, hủy thay đổi và khôi phục mẫu. Khôi phục mẫu chỉ thay bản nháp; phải bấm **Lưu thay đổi** để ghi database. Nguồn, thiết bị và nhóm trang phân bổ theo tỷ trọng cấu hình để khớp tổng dữ liệu theo ngày. Thời gian tương tác và tỷ lệ thoát được tính trung bình có trọng số theo số phiên.
+Mở icon cài đặt ở góc trên phải bảng **Dữ liệu theo ngày**. Drawer có ba tab, hỗ trợ thêm/xóa ngày trong kỳ **01–11/12/2026**, kiểm tra dữ liệu, hủy thay đổi và khôi phục mẫu. Ngày hiển thị theo `DD/MM/YYYY`. Bản nháp hợp lệ cập nhật biểu đồ và bảng ngay; bấm **Áp dụng và lưu** để ghi database, hoặc **Hủy** để quay lại dữ liệu đã lưu.
+
+Các số nguồn truy cập, thiết bị và nội dung là **giá trị tuyệt đối**: nhập 500 thì bảng/tooltip dùng đúng 500, không chia tỷ trọng hoặc ép khớp tổng theo ngày. Mỗi biểu đồ tròn cộng riêng các số của nhóm đó và chỉ tính phần trăm từ tổng riêng. Tổng lượt xem nhóm trang cũng là tổng riêng. Thẻ tổng quan cộng số phiên/lượt xem theo ngày; thời gian và tỷ lệ thoát là trung bình cộng các ngày đang có. Công thức được ghi rõ trong drawer. Thay đổi tổng ngày không làm đổi các số đã nhập ở tab khác.
 
 API `GET` và `PUT /api/v1/statistics/website-analytics-demo` yêu cầu JWT cùng quyền `ADMIN` hoặc `SUPER_ADMIN`. Nếu API chưa được triển khai hoặc chưa chạy migration, giao diện hiển thị rõ bản xem trước và không cho lưu.
 
@@ -40,7 +42,7 @@ API yêu cầu đăng nhập và quyền quản trị. Khi mất kết nối, fr
 
 Sao lưu database, `.env` và `api-server/uploads` theo quy trình server trước khi cập nhật. Lần này có thay đổi backend và bảng mới: cần build, cập nhật cả API lẫn web. Không chỉ rebuild frontend.
 
-Migration `api-server/prisma/migrations/20261211000000_website_analytics_demo/migration.sql` chỉ tạo bảng mới và thêm bộ dữ liệu mẫu từ 12–31/12/2026. `ON CONFLICT DO NOTHING` bảo toàn bộ dữ liệu minh họa đã chỉnh nếu SQL được áp dụng lại. Không chạy seed toàn bộ hoặc reset database.
+Migration ban đầu `20261211000000_website_analytics_demo` được giữ nguyên lịch sử. Migration bổ sung `20261211010000_analytics_direct_values_period` đổi kỳ sang **01–11/12/2026** và lưu nguyên bộ dữ liệu trước khi đổi vào cột `periodBackup` của cùng bảng. Bản mẫu chưa chỉnh được thay bằng mẫu kỳ mới; số liệu đã chỉnh ở nguồn/thiết bị/nội dung được giữ nguyên. Với dữ liệu ngày cũ 12–31/12, 11 ngày đầu được chuyển tương ứng sang 01–11/12 và giữ số đã nhập; các ngày còn lại vẫn nằm trong bản lưu `periodBackup`. Các ngày đã đúng kỳ được giữ nguyên, ngày thiếu được bổ sung từ mẫu. Migration chỉ chuyển đổi một lần; chạy lại không ghi đè chỉnh sửa mới. Script triển khai đã chạy cả hai SQL trong cùng transaction. Không chạy seed toàn bộ hoặc reset database.
 
 Với database đã quản lý đầy đủ bằng Prisma migrations, sau khi kiểm tra các migration đang chờ:
 
@@ -55,6 +57,7 @@ Với database cũ chưa có lịch sử Prisma migrations, sau khi sao lưu có
 ```bash
 docker compose build api web
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -1 -U postgres -d vn_paralympic_sport < api-server/prisma/migrations/20261211000000_website_analytics_demo/migration.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -1 -U postgres -d vn_paralympic_sport < api-server/prisma/migrations/20261211010000_analytics_direct_values_period/migration.sql
 docker compose up -d --no-deps api web
 ```
 

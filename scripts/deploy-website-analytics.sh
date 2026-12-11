@@ -6,12 +6,14 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project_dir"
 compose=(docker compose -f "$project_dir/docker-compose.yml")
 migration="$project_dir/api-server/prisma/migrations/20261211000000_website_analytics_demo/migration.sql"
+period_migration="$project_dir/api-server/prisma/migrations/20261211010000_analytics_direct_values_period/migration.sql"
 backup_dir="${ANALYTICS_BACKUP_DIR:-$HOME/parasports-backups}/analytics-$(date +%Y%m%d-%H%M%S)"
 api_started=false
 
 command -v docker >/dev/null
 docker compose version >/dev/null
 test -f "$migration"
+test -f "$period_migration"
 test -f .env
 test -n "$("${compose[@]}" ps -q db)"
 mkdir -p "$backup_dir"
@@ -53,7 +55,7 @@ echo '[2/6] Building new API and frontend while current services keep running'
 "${compose[@]}" build api web
 
 echo '[3/6] Creating only the isolated analytics table and missing reference record'
-"${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U postgres -d vn_paralympic_sport < "$migration"
+cat "$migration" "$period_migration" | "${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U postgres -d vn_paralympic_sport
 
 echo '[4/6] Verifying real database edits using the new API service; all test writes roll back'
 "${compose[@]}" run --rm --no-deps api node scripts/verify-website-analytics.cjs

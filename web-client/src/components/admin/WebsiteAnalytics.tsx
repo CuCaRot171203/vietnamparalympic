@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Drawer, Modal, Pagination, Skeleton, Tabs, Tooltip } from "antd";
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Drawer,
+  Modal,
+  Pagination,
+  Skeleton,
+  Tabs,
+  Tooltip,
+} from "antd";
+import dayjs from "dayjs";
 import {
   Activity,
   CalendarDays,
@@ -37,7 +48,10 @@ import {
 } from "recharts";
 import {
   DEFAULT_WEBSITE_ANALYTICS,
-  allocateAnalyticsTotal,
+  ANALYTICS_PERIOD_START,
+  ANALYTICS_PERIOD_END,
+  ANALYTICS_PERIOD_DAYS,
+  getWebsiteAnalyticsBreakdowns,
   summarizeWebsiteAnalytics,
   websiteAnalyticsSchema,
   type AnalyticsDay,
@@ -189,9 +203,10 @@ export default function WebsiteAnalytics({
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const [modal, modalContext] = Modal.useModal();
-  const data = record?.data ?? DEFAULT_WEBSITE_ANALYTICS;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(data);
+  const savedData = record?.data ?? DEFAULT_WEBSITE_ANALYTICS;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(savedData);
   const validation = useMemo(() => websiteAnalyticsSchema.safeParse(draft), [draft]);
+  const data = open && validation.success ? validation.data : savedData;
   const summary = useMemo(() => summarizeWebsiteAnalytics(data), [data]);
   const daily = useMemo(
     () => [...data.daily].sort((a, b) => a.date.localeCompare(b.date)),
@@ -206,7 +221,7 @@ export default function WebsiteAnalytics({
     (currentDailyPage - 1) * dailyPageSize,
     currentDailyPage * dailyPageSize
   );
-  const range = `${dateLabel(daily[0].date)} – ${dateLabel(daily[daily.length - 1].date)}`;
+  const range = `${dateLabel(ANALYTICS_PERIOD_START)} – ${dateLabel(ANALYTICS_PERIOD_END)}`;
   const groups = Array.from({ length: Math.ceil(daily.length / 5) }, (_, index) => {
     const rows = daily.slice(index * 5, index * 5 + 5);
     return {
@@ -215,21 +230,19 @@ export default function WebsiteAnalytics({
       pageviews: rows.reduce((sum, row) => sum + row.pageviews, 0),
     };
   });
-  const sources = allocateAnalyticsTotal(summary.sessions, Object.values(data.sources)).map(
-    (value, index) => ({ name: Object.values(sourceLabels)[index][vi ? 0 : 1], value })
-  );
-  const devices = allocateAnalyticsTotal(summary.sessions, Object.values(data.devices)).map(
-    (value, index) => ({ name: Object.values(deviceLabels)[index][vi ? 0 : 1], value })
-  );
-  const pageCounts = allocateAnalyticsTotal(
-    summary.pageviews,
-    data.pages.map((row) => row.views)
-  );
-  const pages = data.pages
-    .map((page, index) => ({
+  const breakdowns = getWebsiteAnalyticsBreakdowns(data);
+  const sources = breakdowns.sources.map(({ key, value }) => ({
+    name: sourceLabels[key as keyof typeof sourceLabels][vi ? 0 : 1],
+    value,
+  }));
+  const devices = breakdowns.devices.map(({ key, value }) => ({
+    name: deviceLabels[key as keyof typeof deviceLabels][vi ? 0 : 1],
+    value,
+  }));
+  const pages = breakdowns.pages
+    .map((page) => ({
       ...page,
       name: pageLabels[page.key][vi ? 0 : 1],
-      views: pageCounts[index],
     }))
     .sort((a, b) => b.views - a.views);
 
@@ -528,31 +541,31 @@ export default function WebsiteAnalytics({
               {
                 label: t("Người dùng", "Users"),
                 value: number(summary.users),
-                unit: t("người dùng trong kỳ", "users in this period"),
+                unit: t("mới + quay lại", "new + returning"),
                 icon: Users,
               },
               {
                 label: t("Phiên truy cập", "Sessions"),
                 value: number(summary.sessions),
-                unit: t("phiên trên website", "website sessions"),
+                unit: t("tổng số phiên các ngày", "sum of daily sessions"),
                 icon: Activity,
               },
               {
                 label: t("Lượt xem trang", "Pageviews"),
                 value: number(summary.pageviews),
-                unit: t("lượt khám phá nội dung", "content views"),
+                unit: t("tổng lượt xem các ngày", "sum of daily pageviews"),
                 icon: Eye,
               },
               {
                 label: t("Thời gian tương tác", "Engagement time"),
                 value: `${number(summary.engagementSeconds, 1)}s`,
-                unit: t("trung bình theo phiên", "session-weighted average"),
+                unit: t("trung bình cộng các ngày", "arithmetic mean of daily values"),
                 icon: Clock3,
               },
               {
                 label: t("Tỷ lệ thoát", "Bounce rate"),
                 value: `${number(summary.bounceRate, 1)}%`,
-                unit: t("trung bình theo phiên", "session-weighted average"),
+                unit: t("trung bình cộng các ngày", "arithmetic mean of daily values"),
                 icon: LogOut,
               },
             ].map((metric) => (
@@ -721,14 +734,14 @@ export default function WebsiteAnalytics({
               <Distribution
                 title={t("Nguồn truy cập", "Traffic sources")}
                 entries={sources}
-                total={summary.sessions}
+                total={breakdowns.sourceTotal}
                 unit={t("phiên truy cập", "sessions")}
                 format={number}
               />
               <Distribution
                 title={t("Thiết bị truy cập", "Devices")}
                 entries={devices}
-                total={summary.sessions}
+                total={breakdowns.deviceTotal}
                 unit={t("phiên truy cập", "sessions")}
                 format={number}
               />
@@ -760,7 +773,7 @@ export default function WebsiteAnalytics({
                   </p>
                 </div>
                 <span>
-                  {number(summary.pageviews)} {t("lượt xem", "views")}
+                  {number(breakdowns.pageTotal)} {t("lượt xem nhóm trang", "page group views")}
                 </span>
               </div>
               <div className={styles.contentGrid}>
@@ -889,8 +902,8 @@ export default function WebsiteAnalytics({
           <footer className={styles.footnote}>
             <span>
               {t(
-                "Dữ liệu minh họa, không phải số liệu đo lường thực tế. Thời gian tương tác và tỷ lệ thoát được tính trung bình theo số phiên.",
-                "Simulated data, not real tracking. Engagement time and bounce rate are weighted by session count."
+                "Số trên biểu đồ và bảng bằng đúng số đã nhập. Thẻ tổng quan cộng số liệu theo ngày; thời gian và tỷ lệ thoát lấy trung bình cộng các ngày. Mỗi biểu đồ tròn tính phần trăm trên tổng số của chính biểu đồ đó.",
+                "Charts and tables use your exact inputs. Overview totals sum the daily rows; time and bounce rate use daily arithmetic means. Each pie chart calculates percentages from its own total."
               )}
             </span>
             <span>
@@ -946,7 +959,7 @@ export default function WebsiteAnalytics({
                 icon={<Save size={15} />}
                 onClick={save}
               >
-                {t("Lưu thay đổi", "Save changes")}
+                {t("Áp dụng và lưu", "Apply and save")}
               </Button>
             </div>
           </div>
@@ -958,6 +971,34 @@ export default function WebsiteAnalytics({
             "Edit the simulated dashboard dataset. Changes are stored in a separate table and do not alter real users, clubs or activity."
           )}
         </p>
+        <Alert
+          type="info"
+          showIcon
+          title={t(
+            "Nhập số nào, hiển thị đúng số đó",
+            "Your exact inputs appear in charts and tables"
+          )}
+          description={t(
+            "Bản nháp hợp lệ cập nhật biểu đồ và bảng ngay. Bấm Áp dụng và lưu để giữ số liệu khi tải lại; Hủy để trở về dữ liệu đã lưu. Nguồn, thiết bị và nội dung được nhập độc lập, không tự chia lại theo tỷ trọng.",
+            "Valid draft edits update charts and tables immediately. Apply and save keeps them after reload; Cancel restores saved data. Sources, devices and content are independent exact counts, never proportionally rescaled."
+          )}
+        />
+        {validation.success && (
+          <div className={styles.preview} aria-live="polite">
+            <span>
+              {t("Tổng phiên các ngày", "Daily sessions total")}
+              <output>{number(summary.sessions)}</output>
+            </span>
+            <span>
+              {t("Tổng lượt xem các ngày", "Daily pageviews total")}
+              <output>{number(summary.pageviews)}</output>
+            </span>
+            <span>
+              {t("Tổng lượt xem nhóm trang", "Page group views total")}
+              <output>{number(breakdowns.pageTotal)}</output>
+            </span>
+          </div>
+        )}
         {!record && (
           <Alert
             showIcon
@@ -1004,8 +1045,8 @@ export default function WebsiteAnalytics({
                   <>
                     <p className={styles.caption}>
                       {t(
-                        "Mỗi ngày một dòng. Số phiên và lượt xem là số nguyên không âm; tỷ lệ thoát từ 0 đến 100%.",
-                        "One row per day. Sessions and views must be nonnegative integers; bounce rate must be between 0 and 100%."
+                        "Kỳ 01/12/2026–11/12/2026, ngày/tháng/năm. Mỗi dòng đi thẳng vào điểm dữ liệu cùng ngày trên biểu đồ và bảng. Tổng phiên/lượt xem = cộng các ngày; thời gian và tỷ lệ thoát tổng quan = cộng các giá trị rồi chia số ngày đang có. Không nhân theo số phiên.",
+                        "Reporting period: 1–11 December 2026, day/month/year. Each row maps directly to the same date in charts and tables. Sessions/views are summed; overview time and bounce rate are the arithmetic means of the daily values, without session weighting."
                       )}
                     </p>
                     <div className={styles.tableWrap}>
@@ -1030,12 +1071,18 @@ export default function WebsiteAnalytics({
                           {draft.daily.map((day, index) => (
                             <tr key={index}>
                               <td>
-                                <input
-                                  className={styles.input}
+                                <DatePicker
+                                  className={styles.dateInput}
                                   aria-label={`${t("Ngày dòng", "Date row")} ${index + 1}`}
-                                  type="date"
-                                  value={day.date}
-                                  onChange={(event) => updateDay(index, "date", event.target.value)}
+                                  format="DD/MM/YYYY"
+                                  allowClear={false}
+                                  minDate={dayjs(ANALYTICS_PERIOD_START)}
+                                  maxDate={dayjs(ANALYTICS_PERIOD_END)}
+                                  styles={{ popup: { root: { zIndex: 1500 } } }}
+                                  value={dayjs(day.date)}
+                                  onChange={(value) =>
+                                    updateDay(index, "date", value?.format("YYYY-MM-DD") || "")
+                                  }
                                 />
                               </td>
                               {(
@@ -1083,21 +1130,20 @@ export default function WebsiteAnalytics({
                     </div>
                     <Button
                       className={styles.addDay}
-                      disabled={draft.daily.length >= 366}
+                      disabled={draft.daily.length >= ANALYTICS_PERIOD_DAYS}
                       icon={<Plus size={15} />}
                       onClick={() => {
-                        const last = [...draft.daily]
-                          .sort((a, b) => a.date.localeCompare(b.date))
-                          .at(-1)?.date;
-                        const date = new Date(`${last}T00:00:00Z`);
-                        if (!Number.isFinite(date.getTime())) return;
-                        date.setUTCDate(date.getUTCDate() + 1);
+                        const dates = new Set(draft.daily.map((day) => day.date));
+                        const date = DEFAULT_WEBSITE_ANALYTICS.daily.find(
+                          (day) => !dates.has(day.date)
+                        )?.date;
+                        if (!date) return;
                         setDraft((current) => ({
                           ...current,
                           daily: [
                             ...current.daily,
                             {
-                              date: date.toISOString().slice(0, 10),
+                              date,
                               sessions: 0,
                               pageviews: 0,
                               engagementSeconds: 0,
@@ -1119,8 +1165,8 @@ export default function WebsiteAnalytics({
                   <>
                     <p className={styles.caption}>
                       {t(
-                        "Nguồn và thiết bị được phân bổ theo tỷ trọng số liệu nhập bên dưới để tổng luôn khớp số phiên theo ngày. Số người dùng được nhập độc lập cho toàn kỳ.",
-                        "Source and device counts set the proportions of total daily sessions. User counts are entered independently for the full period."
+                        "Nhập đúng số phiên cho từng nguồn và thiết bị: nhập 500 thì biểu đồ hiển thị 500. Tổng ở giữa mỗi biểu đồ là tổng các ô của nhóm đó; phần trăm = số của ô ÷ tổng nhóm × 100. Tổng người dùng = người mới + người quay lại.",
+                        "Enter exact counts per source/device: entering 500 displays 500. Each chart center is the sum of its entries; percentage = entry ÷ group total × 100. Total users = new + returning users."
                       )}
                     </p>
                     <div className={styles.editorGrid}>
@@ -1184,8 +1230,8 @@ export default function WebsiteAnalytics({
                   <>
                     <p className={styles.caption}>
                       {t(
-                        "Lượt xem của các nhóm trang được phân bổ theo tỷ trọng bên dưới để khớp tổng lượt xem theo ngày.",
-                        "Page group views are allocated using these proportions to match the total daily pageviews."
+                        "Lượt xem và thời gian của mỗi trang được hiển thị đúng như số nhập. Ví dụ nhập 500 lượt xem, 90 giây: cả bảng và biểu đồ trang đó dùng 500 và 90 giây. Các số này không đổi khi sửa số liệu theo ngày.",
+                        "Each page uses your exact views and time. Enter 500 views and 90 seconds: its chart/table use exactly 500 and 90 seconds. Editing daily totals does not change these numbers."
                       )}
                     </p>
                     <div className={styles.tableWrap}>
@@ -1193,7 +1239,7 @@ export default function WebsiteAnalytics({
                         <thead>
                           <tr>
                             <th>{t("Nhóm trang", "Page group")}</th>
-                            <th>{t("Lượt xem mẫu", "Reference views")}</th>
+                            <th>{t("Lượt xem", "Views")}</th>
                             <th>{t("Tương tác (giây)", "Engagement (sec)")}</th>
                           </tr>
                         </thead>

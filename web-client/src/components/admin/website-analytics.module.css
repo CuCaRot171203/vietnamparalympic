@@ -348,6 +348,27 @@
   color: var(--admin-muted);
   margin: 0 0 18px;
 }
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.preview > span {
+  flex: 1 1 180px;
+  padding: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+.preview output {
+  display: block;
+  margin-top: 4px;
+  color: var(--admin-ink);
+  font-weight: 650;
+  font-size: 20px;
+}
 .editorFields {
   margin: 0;
   padding: 0;
@@ -387,6 +408,10 @@
 }
 .editTable input[type="date"] {
   min-width: 148px;
+}
+.dateInput {
+  min-width: 148px;
+  width: 100%;
 }
 .editTable input[type="number"] {
   text-align: right;

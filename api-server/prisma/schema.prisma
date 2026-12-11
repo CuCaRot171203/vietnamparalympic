@@ -12,6 +12,7 @@ datasource db {
 model WebsiteAnalyticsDemo {
   id        String   @id
   data      Json
+  periodBackup Json?
   version   Int      @default(1)
   updatedAt DateTime @updatedAt
 }

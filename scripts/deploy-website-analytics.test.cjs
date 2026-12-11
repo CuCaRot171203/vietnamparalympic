@@ -20,6 +20,9 @@ for (const scenario of ['success', 'build-failure', 'verification-failure', 'hea
       const migration = path.join(repo, 'api-server/prisma/migrations/20261211000000_website_analytics_demo');
       fs.mkdirSync(migration, { recursive: true });
       fs.writeFileSync(path.join(migration, 'migration.sql'), 'SELECT 1;');
+      const periodMigration = path.join(repo, 'api-server/prisma/migrations/20261211010000_analytics_direct_values_period');
+      fs.mkdirSync(periodMigration, { recursive: true });
+      fs.writeFileSync(path.join(periodMigration, 'migration.sql'), 'SELECT 2;');
       fs.writeFileSync(path.join(repo, 'docker-compose.yml'), 'services: {}');
       fs.writeFileSync(path.join(repo, '.env'), 'DEPLOY_TEST_ONLY=true\n');
       fs.writeFileSync(path.join(repo, 'scripts/deploy-website-analytics.sh'), script);
