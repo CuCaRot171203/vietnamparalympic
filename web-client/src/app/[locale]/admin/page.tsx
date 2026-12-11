@@ -31,6 +31,10 @@ const AdminCharts = dynamic(() => import("@/components/admin/AdminCharts"), {
     </>
   ),
 });
+const WebsiteAnalytics = dynamic(() => import("@/components/admin/WebsiteAnalytics"), {
+  ssr: false,
+  loading: () => <Skeleton active paragraph={{ rows: 5 }} />,
+});
 type Stats = {
   users: number;
   posts: number;
@@ -366,6 +370,7 @@ export default function AdminDashboardPage() {
           loading={loading}
         />
       </div>
+      <WebsiteAnalytics language={language} token={accessToken} />
       <div className="admin-dashboard-bottom">
         <section className="admin-dashboard-section">
           <div className="admin-section-heading">

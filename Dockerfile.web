@@ -44,6 +44,8 @@ FROM dependencies AS builder
 # Copy the rest of the application code
 COPY . .
 
+RUN npm run build -w shared
+
 WORKDIR /usr/src/app/web-client
 
 # Next.js telemetry is disabled

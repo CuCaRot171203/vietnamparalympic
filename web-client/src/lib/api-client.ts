@@ -1,6 +1,6 @@
 import { getSession, signOut } from "next-auth/react";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth-options";
 
 const getBaseUrl = (): string => {
   if (typeof window !== "undefined") {

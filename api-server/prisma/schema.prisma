@@ -8,6 +8,14 @@ datasource db {
 
 // ================= USERS & RBAC =================
 
+// Isolated, editable demo dataset for the admin website analytics dashboard.
+model WebsiteAnalyticsDemo {
+  id        String   @id
+  data      Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
 model User {
   id           String  @id @default(uuid())
   email        String  @unique

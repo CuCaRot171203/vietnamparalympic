@@ -66,6 +66,7 @@ COPY api-server/prisma ./api-server/prisma/
 COPY api-server/prisma.config.ts ./api-server/
 COPY api-server/tsconfig.seed.json ./api-server/
 COPY api-server/tsconfig.json ./api-server/
+COPY api-server/scripts ./api-server/scripts/
 
 WORKDIR /usr/src/app/api-server
 
@@ -78,17 +79,17 @@ COPY --from=builder /usr/src/app/shared /usr/src/app/shared
 # (root lockfile has workspace entries that break resolution after workspaces are stripped)
 RUN rm -f ../package-lock.json
 
-# Remove shared workspace dependency so npm installs it as a regular dep
-RUN node -e "const p=require('./package.json'); delete p.dependencies['@vietnam-parasports/shared']; require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
+# Install the compiled shared package locally outside the build-stage workspace.
+RUN node -e "const p=require('./package.json'); p.dependencies['@vietnam-parasports/shared']='file:../shared'; require('fs').writeFileSync('package.json',JSON.stringify(p,null,2))"
 # Previous command (disabled): npm install --legacy-peer-deps --ignore-scripts
 RUN --mount=type=cache,target=/root/.npm/_cacache \
-    npm install --ignore-scripts
+    npm install --ignore-scripts --install-links
 
 # Generate Prisma client for production
 RUN npx prisma generate
 
 # Verify critical packages are resolvable
-RUN node -e "require('class-validator'); require('class-transformer'); require('@prisma/client'); require('@nestjs/platform-express'); require('@nestjs/common'); require('@nestjs/core')"
+RUN node -e "require('class-validator'); require('class-transformer'); require('@prisma/client'); require('@nestjs/platform-express'); require('@nestjs/common'); require('@nestjs/core'); require('@vietnam-parasports/shared').saveWebsiteAnalyticsSchema.parse({data:require('@vietnam-parasports/shared').DEFAULT_WEBSITE_ANALYTICS,version:1})"
 # Verify from @nestjs/common context (simulates NestJS PackageLoader resolution)
 RUN node -e "const cwd=process.cwd(); process.chdir(require('path').join(require.resolve('@nestjs/common'),'..')); require('class-validator'); process.chdir(cwd); console.log('class-validator verified from @nestjs/common context')"
 

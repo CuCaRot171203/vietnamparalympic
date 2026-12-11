@@ -6,7 +6,7 @@ import LessonPlayer from "@/components/LessonPlayer";
 import DOMPurify from 'isomorphic-dompurify';
 import { FileText, Download } from "lucide-react";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth-options";
 
 async function getLessonBySlug(slug: string) {
   try {
